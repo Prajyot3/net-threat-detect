@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Defensive Threat Detection Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            /* Dark Theme Colors (Default) */
+            --bg-app: #0b0f19;
+            --bg-card: #151f32;
+            --bg-input: #0b0f19;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --border-color: #243249;
+            --accent-color: #3b82f6;
+            --accent-hover: #2563eb;
+            --sidebar-bg: #111827;
+            --card-gradient: linear-gradient(145deg, #151f32, #0d1525);
+            
+            --severity-critical: #ef4444;
+            --severity-high: #f97316;
+            --severity-medium: #eab308;
+            --severity-low: #3b82f6;
+            
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+            --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        [data-theme="light"] {
+            /* Light Theme Colors */
+            --bg-app: #f3f4f6;
+            --bg-card: #ffffff;
+            --bg-input: #f9fafb;
+            --text-main: #111827;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+            --accent-color: #2563eb;
+            --accent-hover: #1d4ed8;
+            --sidebar-bg: #f9fafb;
+            --card-gradient: linear-gradient(145deg, #ffffff, #f3f4f6);
+            
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            transition: var(--transition);
+        }
+
+        /* Sidebar Styling */
+        aside {
+            width: 280px;
+            background-color: var(--sidebar-bg);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            z-index: 10;
+            transition: var(--transition);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 35px;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--accent-color), #8b5cf6);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .logo-text {
+            font-size: 1.25rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--text-main), var(--text-muted));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex-grow: 1;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            color: var(--text-muted);
+            text-decoration: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .nav-item:hover, .nav-item.active {
+            color: var(--text-main);
+            background-color: rgba(59, 130, 246, 0.1);
+        }
+
+        .nav-item.active {
+            border-left: 4px solid var(--accent-color);
+            padding-left: 12px;
+        }
+
+        .sidebar-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: auto;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        button {
+            padding: 12px 18px;
+            border-radius: 8px;
+            font-family: inherit;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: var(--transition);
+        }
+
+        .btn-primary {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background-color: var(--accent-hover);
+        }
+
+        .btn-primary:disabled {
+            background-color: var(--text-muted);
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .btn-secondary {
+            background-color: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+        }
+
+        .btn-secondary:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        /* Main Container */
+        main {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            padding: 20px 40px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: rgba(var(--bg-card), 0.5);
+            backdrop-filter: blur(10px);
+        }
+
+        .welcome-text h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .welcome-text p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        /* View Content Area */
+        .content-area {
+            flex-grow: 1;
+            padding: 40px;
+            overflow-y: auto;
+        }
+
+        .view-pane {
+            display: none;
+        }
+
+        .view-pane.active {
+            display: block;
+        }
+
+        /* Metrics grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .metric-card {
+            background: var(--card-gradient);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric-value {
+            font-size: 2.25rem;
+            font-weight: 700;
+            line-height: 1;
+            margin-bottom: 6px;
+        }
+
+        .metric-label {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .metric-border-critical { border-left: 4px solid var(--severity-critical); }
+        .metric-border-high { border-left: 4px solid var(--severity-high); }
+        .metric-border-medium { border-left: 4px solid var(--severity-medium); }
+        .metric-border-low { border-left: 4px solid var(--severity-low); }
+
+        .text-critical { color: var(--severity-critical); }
+        .text-high { color: var(--severity-high); }
+        .text-medium { color: var(--severity-medium); }
+        .text-low { color: var(--severity-low); }
+
+        /* Visualization Grid */
+        .vis-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 1024px) {
+            .vis-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .vis-card {
+            background: var(--card-gradient);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: var(--shadow);
+        }
+
+        .vis-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: var(--text-main);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 280px;
+            width: 100%;
+        }
+
+        /* Tables & Lists */
+        .table-controls {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .filter-group label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        select, input[type="text"] {
+            padding: 10px 16px;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-main);
+            font-family: inherit;
+            outline: none;
+            min-width: 180px;
+            transition: var(--transition);
+        }
+
+        select:focus, input[type="text"]:focus {
+            border-color: var(--accent-color);
+        }
+
+        .findings-table-wrapper {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th, td {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background-color: rgba(255, 255, 255, 0.02);
+            font-weight: 600;
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            text-transform: uppercase;
+        }
+
+        tbody tr:hover {
+            background-color: rgba(255, 255, 255, 0.01);
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            display: inline-block;
+        }
+
+        .badge-critical { background-color: rgba(239, 68, 68, 0.15); color: var(--severity-critical); border: 1px solid var(--severity-critical); }
+        .badge-high { background-color: rgba(249, 115, 22, 0.15); color: var(--severity-high); border: 1px solid var(--severity-high); }
+        .badge-medium { background-color: rgba(234, 179, 8, 0.15); color: var(--severity-medium); border: 1px solid var(--severity-medium); }
+        .badge-low { background-color: rgba(59, 130, 246, 0.15); color: var(--severity-low); border: 1px solid var(--severity-low); }
+
+        .badge-source {
+            background-color: rgba(139, 92, 246, 0.15);
+            color: #a78bfa;
+            border: 1px solid rgba(139, 92, 246, 0.3);
+        }
+
+        /* Detail view rows */
+        .expand-btn {
+            cursor: pointer;
+            color: var(--accent-color);
+            font-weight: bold;
+            font-size: 1.1rem;
+            border: none;
+            background: none;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .detail-row {
+            display: none;
+            background-color: rgba(0, 0, 0, 0.15);
+        }
+
+        .detail-row.active {
+            display: table-row;
+        }
+
+        .detail-content {
+            padding: 20px;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .detail-card {
+            border: 1px solid var(--border-color);
+            background-color: rgba(var(--bg-app), 0.4);
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 150px 1fr;
+            gap: 8px 16px;
+            font-size: 0.9rem;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .detail-value code {
+            font-family: 'JetBrains Mono', monospace;
+            background-color: rgba(0, 0, 0, 0.3);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            word-break: break-all;
+        }
+
+        /* Spinner */
+        .spinner {
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top: 3px solid white;
+            width: 16px;
+            height: 16px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Report History view list */
+        .report-history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .history-card {
+            background: var(--card-gradient);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow);
+        }
+
+        .history-meta h4 {
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .history-meta p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .history-links {
+            display: flex;
+            gap: 10px;
+        }
+
+        .history-links a {
+            padding: 8px 14px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: var(--transition);
+        }
+
+        .link-pdf { background-color: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+        .link-pdf:hover { background-color: rgba(239, 68, 68, 0.25); }
+
+        .link-html { background-color: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .link-html:hover { background-color: rgba(16, 185, 129, 0.25); }
+
+        .link-md { background-color: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
+        .link-md:hover { background-color: rgba(59, 130, 246, 0.25); }
+
+        /* Banner alerts */
+        .toast-area {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            background-color: var(--bg-card);
+            border-left: 4px solid var(--accent-color);
+            border-top: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+            padding: 16px 20px;
+            border-radius: 8px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.9rem;
+            min-width: 300px;
+            animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .toast.toast-error { border-left-color: var(--severity-critical); }
+        .toast.toast-success { border-left-color: #10b981; }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* Methodology */
+        .doc-section {
+            margin-bottom: 30px;
+        }
+
+        .doc-section h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--accent-color);
+        }
+
+        .doc-section p {
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            line-height: 1.6;
+        }
+
+        .doc-section ul {
+            padding-left: 20px;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+
+        .doc-section li {
+            margin-bottom: 6px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <aside>
+        <div class="logo-area">
+            <div class="logo-icon">🛡️</div>
+            <div class="logo-text">SOC Defender</div>
+        </div>
+
+        <nav class="nav-menu">
+            <div class="nav-item active" onclick="switchTab('dashboard')">📊 Dashboard</div>
+            <div class="nav-item" onclick="switchTab('findings')">🔎 Detailed Findings</div>
+            <div class="nav-item" onclick="switchTab('history')">📜 Reports Archive</div>
+            <div class="nav-item" onclick="switchTab('methodology')">📘 Methodology & Map</div>
+        </nav>
+
+        <div class="sidebar-actions">
+            <button id="btn-rerun" class="btn-primary" onclick="triggerReRun()">
+                🔄 Run Threat Analysis
+            </button>
+            <button id="theme-toggle" class="btn-secondary">
+                🌓 Toggle Theme
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main>
+        <header>
+            <div class="welcome-text">
+                <h1 id="header-title">SOC Defensive Analyst Workspace</h1>
+                <p id="header-subtitle">Continuous Monitoring & Threat Analysis Dashboard</p>
+            </div>
+            <div class="history-dropdown-container">
+                <select id="quick-history-select" onchange="loadSelectedReportSet()" style="min-width: 250px;">
+                    <option value="">-- View Historical Report Set --</option>
+                </select>
+            </div>
+        </header>
+
+        <div class="content-area">
+            
+            <!-- VIEW: DASHBOARD -->
+            <div id="view-dashboard" class="view-pane active">
+                <div class="metrics-grid">
+                    <div class="metric-card metric-border-critical">
+                        <div class="metric-value text-critical" id="metric-critical">0</div>
+                        <div class="metric-label">Critical Alerts</div>
+                    </div>
+                    <div class="metric-card metric-border-high">
+                        <div class="metric-value text-high" id="metric-high">0</div>
+                        <div class="metric-label">High Alerts</div>
+                    </div>
+                    <div class="metric-card metric-border-medium">
+                        <div class="metric-value text-medium" id="metric-medium">0</div>
+                        <div class="metric-label">Medium Alerts</div>
+                    </div>
+                    <div class="metric-card metric-border-low">
+                        <div class="metric-value text-low" id="metric-low">0</div>
+                        <div class="metric-label">Low Alerts</div>
+                    </div>
+                </div>
+
+                <div class="vis-grid">
+                    <div class="vis-card">
+                        <h3 class="vis-title">Severity Distribution</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-severity"></canvas>
+                        </div>
+                    </div>
+                    <div class="vis-card">
+                        <h3 class="vis-title">Alert Timeline & Source Activity</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-timeline"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="vis-card">
+                    <h3 class="vis-title">Latest Report Generation Pointer</h3>
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+                        <div>
+                            <p><strong>Generated At:</strong> <span id="latest-ts">N/A</span></p>
+                            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">Pointer file path: <code>reports/latest.json</code></p>
+                        </div>
+                        <div class="history-links">
+                            <a id="btn-download-pdf" href="#" target="_blank" class="link-pdf">📄 PDF Report</a>
+                            <a id="btn-download-html" href="#" target="_blank" class="link-html">🌐 HTML Report</a>
+                            <a id="btn-download-md" href="#" target="_blank" class="link-md">📝 Markdown</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: FINDINGS -->
+            <div id="view-findings" class="view-pane">
+                <div class="table-controls">
+                    <div class="filter-group">
+                        <label for="filter-severity">Severity</label>
+                        <select id="filter-severity" onchange="applyFilters()">
+                            <option value="">All Severities</option>
+                            <option value="Critical">Critical</option>
+                            <option value="High">High</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Low">Low</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="filter-source">Source Type</label>
+                        <select id="filter-source" onchange="applyFilters()">
+                            <option value="">All Sources</option>
+                            <option value="Network">Network</option>
+                            <option value="Host Log">Host Log</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="search-query">Search</label>
+                        <input type="text" id="search-query" placeholder="Search findings..." onkeyup="applyFilters()">
+                    </div>
+                </div>
+
+                <div class="findings-table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">Details</th>
+                                <th style="width: 140px;">Severity</th>
+                                <th style="width: 140px;">Source</th>
+                                <th style="width: 180px;">Detection Rule</th>
+                                <th style="width: 120px;">MITRE ID</th>
+                                <th>Summary</th>
+                            </tr>
+                        </thead>
+                        <tbody id="findings-table-body">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- VIEW: REPORTS ARCHIVE -->
+            <div id="view-history" class="view-pane">
+                <div class="report-history-list" id="report-history-container">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- VIEW: METHODOLOGY -->
+            <div id="view-methodology" class="view-pane">
+                <div class="vis-card doc-section">
+                    <h3>MITRE ATT&CK Mapping Reference</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 150px;">Technique ID</th>
+                                <th style="width: 200px;">Technique Name</th>
+                                <th style="width: 150px;">Tactic</th>
+                                <th>Description / Heuristics Trigger</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>T1046</code></td>
+                                <td>Network Service Discovery</td>
+                                <td>Discovery</td>
+                                <td>Detects when one source IP queries 10+ distinct ports on the same host within 30s.</td>
+                            </tr>
+                            <tr>
+                                <td><code>T1110</code></td>
+                                <td>Brute Force (Network)</td>
+                                <td>Credential Access</td>
+                                <td>Detects 10+ connection attempts to SSH, Telnet, FTP, RDP, or DB ports within 60s from one IP.</td>
+                            </tr>
+                            <tr>
+                                <td><code>T1071.004</code></td>
+                                <td>Application Layer Protocol: DNS</td>
+                                <td>Command and Control</td>
+                                <td>Triggers on 15+ DNS queries in 30s, or queries containing high Shannon-entropy subdomains (>3.5 bits/char).</td>
+                            </tr>
+                            <tr>
+                                <td><code>T1110.001</code></td>
+                                <td>Brute Force: Password Guessing</td>
+                                <td>Credential Access</td>
+                                <td>Flags 8+ failed logons (Event ID 4625) within 120s, correlated against any subsequent successful logon (4624).</td>
+                            </tr>
+                            <tr>
+                                <td><code>T1021</code></td>
+                                <td>Remote Services</td>
+                                <td>Lateral Movement</td>
+                                <td>Detects explicit credential logons (4648) or unrecognized host logons (4624 type 3/10) outside historical baseline.</td>
+                            </tr>
+                            <tr>
+                                <td><code>T1059</code></td>
+                                <td>Command & Scripting Interpreter</td>
+                                <td>Execution</td>
+                                <td>Detects Event ID 4688 with abuse command line markers (e.g. encoded powershell, net user add, downloadstring).</td>
+                            </tr>
+                            <tr>
+                                <td><code>T1078</code></td>
+                                <td>Valid Accounts</td>
+                                <td>Privilege Escalation</td>
+                                <td>Detects Special Privilege Assigned (Event ID 4672) for user accounts outside the administrative baseline.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="vis-card doc-section">
+                    <h3>Using Real-World Logs & PCAPs</h3>
+                    <p>To use this detection engine on production logs instead of synthetic data:</p>
+                    
+                    <h4 style="margin-top: 15px; color: var(--text-main);">1. Extracting Real Windows Security Event Logs</h4>
+                    <p>Open a PowerShell prompt as an Administrator on your Windows target machine, and execute the following to export the last 50,000 security logs to a JSON-compatible format:</p>
+                    <pre style="background-color: rgba(0,0,0,0.3); padding: 12px; border-radius: 6px; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; overflow-x: auto; margin-bottom: 15px; border: 1px solid var(--border-color); color: #34d399;">
+Get-WinEvent -FilterHashtable @{LogName='Security'; ID=4624,4625,4648,4672,4688} -MaxEvents 50000 | 
+    Select-Object TimeCreated, Id, @{N='Account';E={$_.Properties[1].Value}}, 
+    @{N='SourceAddress';E={$_.Properties[18].Value}}, MachineName, Message | 
+    ConvertTo-Json -Depth 3 | Out-File -FilePath c:\exported_events.json</pre>
+                    <p>Note: Some properties vary slightly between OS versions. The parsing layer in <code>log_analyzer.py</code> is easily extensible to wrap around structures generated by python libraries like <code>python-evtx</code>.</p>
+
+                    <h4 style="margin-top: 15px; color: var(--text-main);">2. Capture Real PCAP Packets</h4>
+                    <p>You can run Wireshark/tshark or capture traffic directly from the command-line on a network interface using the <code>--live</code> CLI argument:</p>
+                    <code style="display: block; background-color: rgba(0,0,0,0.3); padding: 12px; border-radius: 6px; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; border: 1px solid var(--border-color); color: #34d399; margin-bottom: 10px;">
+python src/packet_analyzer.py --live eth0 --duration 120 --out data/packet_alerts.json</code>
+                    <p>Note: Sniffing live traffic requires Administrator or root privileges. Alternatively, copy any standard pcap/pcapng generated by tcpdump/Wireshark directly to the <code>data/</code> folder.</p>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Toast/Notification Center -->
+    <div class="toast-area" id="toast-area"></div>
+
+    <script>
+        // Global State
+        let allAlerts = [];
+        let severityChart = null;
+        let timelineChart = null;
+        let currentTheme = 'dark'; // persists for session in-memory
+
+        // On document load
+        window.addEventListener('DOMContentLoaded', () => {
+            initApp();
+            
+            // Set dark theme as default on document element
+            document.documentElement.setAttribute('data-theme', 'dark');
+
+            // Theme toggle listener
+            document.getElementById('theme-toggle').addEventListener('click', () => {
+                currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', currentTheme);
+                showToast(`Theme switched to ${currentTheme} mode`, 'success');
+                updateChartThemes();
+            });
+        });
+
+        async function initApp() {
+            await fetchAlerts();
+            await fetchLatestReportPointer();
+            await fetchReportsArchive();
+        }
+
+        async function fetchAlerts() {
+            try {
+                const response = await fetch('/api/alerts');
+                if (!response.ok) throw new Error("Failed to load alerts");
+                allAlerts = await response.json();
+                
+                updateMetrics();
+                buildCharts();
+                populateFindingsTable();
+            } catch (err) {
+                showToast("Error retrieving alerts data: " + err.message, "error");
+            }
+        }
+
+        async function fetchLatestReportPointer() {
+            try {
+                const response = await fetch('/api/reports/latest');
+                if (!response.ok) throw new Error("Failed to load latest pointer");
+                const data = await response.json();
+                
+                document.getElementById('latest-ts').innerText = data.timestamp;
+                document.getElementById('btn-download-pdf').href = `/reports/${data.pdf}`;
+                document.getElementById('btn-download-html').href = `/reports/${data.html}`;
+                document.getElementById('btn-download-md').href = `/reports/${data.markdown}`;
+            } catch (err) {
+                document.getElementById('latest-ts').innerText = "Not generated";
+                showToast("Could not retrieve latest report location.", "error");
+            }
+        }
+
+        async function fetchReportsArchive() {
+            try {
+                const response = await fetch('/api/reports');
+                if (!response.ok) throw new Error("Failed to load reports archive");
+                const reports = await response.json();
+
+                // Populate Dropdown
+                const select = document.getElementById('quick-history-select');
+                select.innerHTML = '<option value="">-- View Historical Report Set --</option>';
+                reports.forEach(r => {
+                    const opt = document.createElement('option');
+                    opt.value = r.html;
+                    opt.innerText = r.timestamp;
+                    select.appendChild(opt);
+                });
+
+                // Populate History Tab
+                const container = document.getElementById('report-history-container');
+                if (reports.length === 0) {
+                    container.innerHTML = '<p>No historical reports found in the reports archive.</p>';
+                    return;
+                }
+
+                container.innerHTML = '';
+                reports.forEach(r => {
+                    const card = document.createElement('div');
+                    card.className = 'history-card';
+                    card.innerHTML = `
+                        <div class="history-meta">
+                            <h4>Report Set: ${r.timestamp}</h4>
+                            <p>Files: ${r.markdown} / ${r.html} / ${r.pdf}</p>
+                        </div>
+                        <div class="history-links">
+                            <a href="/reports/${r.pdf}" target="_blank" class="link-pdf">📄 PDF</a>
+                            <a href="/reports/${r.html}" target="_blank" class="link-html">🌐 HTML</a>
+                            <a href="/reports/${r.markdown}" target="_blank" class="link-md">📝 MD</a>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            } catch (err) {
+                showToast("Could not load reports history list.", "error");
+            }
+        }
+
+        function loadSelectedReportSet() {
+            const select = document.getElementById('quick-history-select');
+            if (select.value) {
+                window.open(`/reports/${select.value}`, '_blank');
+            }
+        }
+
+        function updateMetrics() {
+            const counts = { Critical: 0, High: 0, Medium: 0, Low: 0 };
+            allAlerts.forEach(a => {
+                const sev = a.severity;
+                if (counts.hasOwnProperty(sev)) counts[sev]++;
+            });
+
+            document.getElementById('metric-critical').innerText = counts.Critical;
+            document.getElementById('metric-high').innerText = counts.High;
+            document.getElementById('metric-medium').innerText = counts.Medium;
+            document.getElementById('metric-low').innerText = counts.Low;
+        }
+
+        function buildCharts() {
+            // Severity Chart
+            const counts = { Critical: 0, High: 0, Medium: 0, Low: 0 };
+            allAlerts.forEach(a => {
+                if (counts.hasOwnProperty(a.severity)) counts[a.severity]++;
+            });
+
+            const sevCanvas = document.getElementById('chart-severity');
+            if (severityChart) severityChart.destroy();
+            severityChart = new Chart(sevCanvas, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Critical', 'High', 'Medium', 'Low'],
+                    datasets: [{
+                        data: [counts.Critical, counts.High, counts.Medium, counts.Low],
+                        backgroundColor: ['#ef4444', '#f97316', '#eab308', '#3b82f6'],
+                        borderColor: 'transparent'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: getTextColor() }
+                        }
+                    }
+                }
+            });
+
+            // Timeline Chart (Grouped by Source: Network / Host Log)
+            const timelineCounts = {};
+            allAlerts.forEach(a => {
+                const date = a.timestamp ? a.timestamp.split('T')[0] : 'Unknown Date';
+                if (!timelineCounts[date]) {
+                    timelineCounts[date] = { Network: 0, Host: 0 };
+                }
+                if (a.source_type === 'Network') {
+                    timelineCounts[date].Network++;
+                } else {
+                    timelineCounts[date].Host++;
+                }
+            });
+
+            const dates = Object.keys(timelineCounts).sort();
+            const netData = dates.map(d => timelineCounts[d].Network);
+            const hostData = dates.map(d => timelineCounts[d].Host);
+
+            const timeCanvas = document.getElementById('chart-timeline');
+            if (timelineChart) timelineChart.destroy();
+            timelineChart = new Chart(timeCanvas, {
+                type: 'bar',
+                data: {
+                    labels: dates,
+                    datasets: [
+                        { label: 'Network Alerts', data: netData, backgroundColor: '#3b82f6' },
+                        { label: 'Host Log Alerts', data: hostData, backgroundColor: '#a78bfa' }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            stacked: true,
+                            ticks: { color: getTextColor() },
+                            grid: { color: getBorderColor() }
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            ticks: { stepSize: 1, color: getTextColor() },
+                            grid: { color: getBorderColor() }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: { color: getTextColor() }
+                        }
+                    }
+                }
+            });
+        }
+
+        function getTextColor() {
+            return currentTheme === 'dark' ? '#f3f4f6' : '#111827';
+        }
+
+        function getBorderColor() {
+            return currentTheme === 'dark' ? '#243249' : '#e5e7eb';
+        }
+
+        function updateChartThemes() {
+            if (severityChart) {
+                severityChart.options.plugins.legend.labels.color = getTextColor();
+                severityChart.update();
+            }
+            if (timelineChart) {
+                timelineChart.options.plugins.legend.labels.color = getTextColor();
+                timelineChart.options.scales.x.ticks.color = getTextColor();
+                timelineChart.options.scales.x.grid.color = getBorderColor();
+                timelineChart.options.scales.y.ticks.color = getTextColor();
+                timelineChart.options.scales.y.grid.color = getBorderColor();
+                timelineChart.update();
+            }
+        }
+
+        function populateFindingsTable(filteredData = null) {
+            const data = filteredData || allAlerts;
+            const tbody = document.getElementById('findings-table-body');
+            tbody.innerHTML = '';
+
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">No findings match the selected filters.</td></tr>';
+                return;
+            }
+
+            data.forEach((a, index) => {
+                const mainRow = document.createElement('tr');
+                const detailRow = document.createElement('tr');
+                detailRow.className = 'detail-row';
+                detailRow.id = `detail-row-${index}`;
+
+                // Extract properties safely
+                const mitre = a.mitre || {};
+                const mitreId = mitre.technique_id || 'N/A';
+                const severityClass = `badge-${a.severity.toLowerCase()}`;
+                
+                mainRow.innerHTML = `
+                    <td><button class="expand-btn" onclick="toggleDetails(${index})">+</button></td>
+                    <td><span class="badge ${severityClass}">${a.severity}</span></td>
+                    <td><span class="badge badge-source">${a.source_type}</span></td>
+                    <td><strong>${a.rule}</strong></td>
+                    <td><code>${mitreId}</code></td>
+                    <td>${a.summary}</td>
+                `;
+
+                // Build detail view keys
+                let detailFieldsHTML = '';
+                Object.keys(a).forEach(k => {
+                    if (!['summary', 'rule', 'severity', 'mitre', 'source_type'].includes(k)) {
+                        let displayValue = a[k];
+                        if (typeof displayValue === 'object') {
+                            displayValue = JSON.stringify(displayValue);
+                        }
+                        detailFieldsHTML += `
+                            <div class="detail-label">${k}:</div>
+                            <div class="detail-value"><code>${displayValue}</code></div>
+                        `;
+                    }
+                });
+
+                detailRow.innerHTML = `
+                    <td colspan="6">
+                        <div class="detail-content">
+                            <div class="detail-card">
+                                <h4 style="margin-bottom:12px; font-weight:600; color:var(--accent-color);">Detection Artifact Properties</h4>
+                                <div class="detail-grid">
+                                    ${detailFieldsHTML}
+                                    <div class="detail-label">MITRE Tactic:</div>
+                                    <div class="detail-value">${mitre.tactic || 'N/A'}</div>
+                                    <div class="detail-label">MITRE Name:</div>
+                                    <div class="detail-value">${mitre.technique_name || 'N/A'}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                `;
+
+                tbody.appendChild(mainRow);
+                tbody.appendChild(detailRow);
+            });
+        }
+
+        function toggleDetails(index) {
+            const detailRow = document.getElementById(`detail-row-${index}`);
+            const btn = detailRow.previousElementSibling.querySelector('.expand-btn');
+            
+            if (detailRow.classList.contains('active')) {
+                detailRow.classList.remove('active');
+                btn.innerText = '+';
+            } else {
+                detailRow.classList.add('active');
+                btn.innerText = '-';
+            }
+        }
+
+        function applyFilters() {
+            const sevFilter = document.getElementById('filter-severity').value;
+            const srcFilter = document.getElementById('filter-source').value;
+            const searchVal = document.getElementById('search-query').value.toLowerCase();
+
+            const filtered = allAlerts.filter(a => {
+                const matchSev = !sevFilter || a.severity === sevFilter;
+                const matchSrc = !srcFilter || a.source_type === srcFilter;
+                
+                const ruleText = (a.rule || '').toLowerCase();
+                const sumText = (a.summary || '').toLowerCase();
+                const mitreId = (a.mitre && a.mitre.technique_id || '').toLowerCase();
+                
+                const matchSearch = !searchVal || 
+                    ruleText.includes(searchVal) || 
+                    sumText.includes(searchVal) ||
+                    mitreId.includes(searchVal);
+
+                return matchSev && matchSrc && matchSearch;
+            });
+
+            populateFindingsTable(filtered);
+        }
+
+        function switchTab(tabId) {
+            // Update Active Nav link
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            // Update Active Pane
+            document.querySelectorAll('.view-pane').forEach(el => el.classList.remove('active'));
+
+            document.getElementById(`view-${tabId}`).classList.add('active');
+            
+            // Map nav-item active manually
+            const menuItems = document.querySelectorAll('.nav-menu .nav-item');
+            if (tabId === 'dashboard') menuItems[0].classList.add('active');
+            if (tabId === 'findings') menuItems[1].classList.add('active');
+            if (tabId === 'history') menuItems[2].classList.add('active');
+            if (tabId === 'methodology') menuItems[3].classList.add('active');
+
+            // Update sub-header subtitle
+            const titleMap = {
+                dashboard: 'Continuous Monitoring & Threat Analysis Dashboard',
+                findings: 'Detailed Intrusion & Anomaly Findings',
+                history: 'Generated Incident Report Archive',
+                methodology: 'MITRE ATT&CK Mapping & Data Customization Guides'
+            };
+            document.getElementById('header-subtitle').innerText = titleMap[tabId];
+        }
+
+        async function triggerReRun() {
+            const btn = document.getElementById('btn-rerun');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Running Pipeline...';
+            showToast("Threat Detection Pipeline started on backend...", "success");
+
+            try {
+                const response = await fetch('/api/re-run', { method: 'POST' });
+                
+                if (response.status === 409) {
+                    showToast("Analysis is already in progress. Double execution blocked.", "error");
+                    return;
+                }
+                
+                if (!response.ok) {
+                    const data = await response.json();
+                    throw new Error(data.detail || "Server error running analysis");
+                }
+
+                const result = await response.json();
+                showToast("Threat Detection & Log Analysis completed!", "success");
+                
+                // Refresh all UI elements
+                await initApp();
+
+            } catch (err) {
+                showToast("Execution failed: " + err.message, "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '🔄 Run Threat Analysis';
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const area = document.getElementById('toast-area');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            
+            const icon = type === 'error' ? '❌' : (type === 'success' ? '✅' : 'ℹ️');
+            toast.innerHTML = `<div>${icon}</div><div>${message}</div>`;
+            
+            area.appendChild(toast);
+            
+            // Remove toast after 4.5 seconds
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 4500);
+        }
+    </script>
+</body>
+</html>

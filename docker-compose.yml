@@ -1,0 +1,15 @@
+version: '3.8'
+
+services:
+  threat-detect-dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: net-threat-detect-dashboard:latest
+    container_name: net-threat-detect-dashboard
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./reports:/app/reports
+    restart: unless-stopped
